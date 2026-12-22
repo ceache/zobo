@@ -1,15 +1,13 @@
-name: Kazoo Awesome Testing
+name: Zobo Testing
 
 on:
   push:
     branches:
-      - master
-      - next
+      - main
       - release/*
   pull_request:
     branches:
-      - master
-      - next
+      - main
       - release/*
 
 jobs:

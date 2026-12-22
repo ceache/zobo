@@ -33,8 +33,8 @@ source_suffix = ".rst"
 master_doc = "index"
 
 # General information about the project.
-project = "kazoo"
-copyright = "2011-2014, Kazoo team"
+project = "zobo"
+copyright = "2011-2026, Kazoo team; zobo preview distribution"
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
@@ -99,7 +99,7 @@ html_theme = "default"
 
 # The name for this set of Sphinx documents.  If None, it defaults to
 # "<project> v<release> documentation".
-# html_title = None
+html_title = f"zobo {release} documentation (preview distribution of kazoo)"
 
 # A shorter title for the navigation bar.  Default is the same as html_title.
 # html_short_title = None
@@ -160,7 +160,7 @@ html_static_path = []
 # html_file_suffix = None
 
 # Output file base name for HTML help builder.
-htmlhelp_basename = "kazoodoc"
+htmlhelp_basename = "zobodoc"
 
 
 # -- Options for LaTeX output --------------------------------------------------
@@ -177,7 +177,7 @@ latex_elements = {
 # Grouping the document tree into LaTeX files. List of tuples
 # (source start file, target name, title, author, documentclass [howto/manual]).
 latex_documents = [
-    ("index", "kazoo.tex", "kazoo Documentation", "Various Authors", "manual"),
+    ("index", "zobo.tex", "zobo Documentation", "Various Authors", "manual"),
 ]
 
 # The name of an image file (relative to this directory) to place at the top of
@@ -205,7 +205,7 @@ latex_documents = [
 
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
-man_pages = [("index", "kazoo", "kazoo Documentation", ["Various Authors"], 1)]
+man_pages = [("index", "zobo", "zobo Documentation", ["Various Authors"], 1)]
 
 # If true, show URL addresses after external links.
 # man_show_urls = False
@@ -219,11 +219,11 @@ man_pages = [("index", "kazoo", "kazoo Documentation", ["Various Authors"], 1)]
 texinfo_documents = [
     (
         "index",
-        "kazoo",
-        "kazoo Documentation",
+        "zobo",
+        "zobo Documentation",
         "Various Authors",
-        "kazoo",
-        "One line description of project.",
+        "zobo",
+        "Drop-in preview distribution of kazoo.",
         "Miscellaneous",
     ),
 ]
