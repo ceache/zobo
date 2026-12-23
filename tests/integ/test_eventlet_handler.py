@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from kazoo.testing import common as testing_common
-from kazoo.tests import util as test_util
-from kazoo.tests.integ import test_client, test_lock
+from tests import util as test_util
+from tests.harness import common as testing_common
+from tests.integ import test_client, test_lock
 
 if TYPE_CHECKING:
     from kazoo.handlers.eventlet import SequentialEventletHandler
@@ -28,8 +28,8 @@ def _make_eventlet_handler() -> SequentialEventletHandler:
 
 
 # The zkclient fixture is shadowed for this module so every test (including
-# those inherited from kazoo.tests.integ.test_client.TestClient and
-# kazoo.tests.integ.test_lock.TestKazooLock/TestSemaphore) talks to the
+# those inherited from tests.integ.test_client.TestClient and
+# tests.integ.test_lock.TestKazooLock/TestSemaphore) talks to the
 # ensemble through an eventlet-handler client (handler-specific).
 @pytest.fixture
 def zkclient(zkensemble: Any, zkchroot: str) -> Any:

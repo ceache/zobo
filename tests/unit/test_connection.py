@@ -80,7 +80,7 @@ from kazoo.protocol.statemachine import (
 )
 from kazoo.protocol.states import KeeperState
 from kazoo.retry import KazooRetry, RetryFailedError
-from kazoo.tests.unit._helpers import patch_module_time
+from tests.unit._helpers import patch_module_time
 
 
 def _write_buffer(data: bytes | None) -> bytes:
@@ -1950,7 +1950,7 @@ class TestConnectionIOLoopDecomposition:
             SessionExpiredEvent,
         )
 
-        logger = logging.getLogger("kazoo.tests.connection")
+        logger = logging.getLogger("tests.connection")
 
         # 1. Timeout exception
         mapped = _exception_to_event(

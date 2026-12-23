@@ -8,7 +8,7 @@ the marker-evaluation and axis-resolution functions that drive skip decisions.
 
 Pure helpers take their environment-dependent inputs as parameters so they can
 be unit-tested without a Docker engine or a live ZooKeeper; the thin
-pytest-facing wrappers and fixtures live in :mod:`kazoo.testing.fixtures`.
+pytest-facing wrappers and fixtures live in :mod:`tests.harness.fixtures`.
 """
 
 from __future__ import annotations
@@ -93,17 +93,6 @@ FEATURE_JVM_PROPERTIES: dict[ZKFeature, tuple[str, ...]] = {
     # (-Dreadonlymode.enabled=true), not a zoo.cfg property.
     ZKFeature.READONLY: ("-Dreadonlymode.enabled=true",),
     ZKFeature.RECONFIG: ("-Dzookeeper.reconfigEnabled=true",),
-}
-
-# auth -> JVM/system properties (injected into the server environment).
-# These are exported to the compose environment as ZK_AUTH_JVMFLAGS and
-# interpolated into SERVER_JVMFLAGS by the base compose file.
-AUTH_JVM_FLAGS: dict[ZKAuthMode, str] = {
-    ZKAuthMode.PLAIN: "",
-    ZKAuthMode.DIGEST: "",
-    ZKAuthMode.SASL_DIGEST: "",
-    ZKAuthMode.SASL_GSSAPI: "",
-    ZKAuthMode.TLS: "",
 }
 
 #: Auth modes that connect over the TLS secureClientPort (2281).
@@ -213,7 +202,7 @@ def resolve_axis_options(
         "KAZOO_TESTING_ZK_VERSION": version_value,
         "KAZOO_TESTING_ZK_AUTH": auth.value,
         "KAZOO_TESTING_ZK_FEATURES": ",".join(f.value for f in features),
-        "KAZOO_TESTING_ZK_AUTH_JVMFLAGS": AUTH_JVM_FLAGS.get(auth, ""),
+        "KAZOO_TESTING_ZK_AUTH_JVMFLAGS": "",
         "KAZOO_TESTING_ZK_CAPTURE_JVMFLAGS": "",
         "KAZOO_TESTING_ZK_CFG_EXTRA": "\n".join(cfg_extra),
     }
@@ -301,7 +290,7 @@ def _evaluate_axis_markers(
     return "; ".join(reasons) if reasons else None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class KazooZkEnv:
     """Resolved session configuration: version, work dir, auth, features."""
 
@@ -311,7 +300,7 @@ class KazooZkEnv:
     features: tuple[ZKFeature, ...] = (ZKFeature.STANDARD,)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class _EnsembleEndpoints:
     """Immutable session-resolved host address and published client ports."""
 
@@ -344,7 +333,7 @@ def _resolve_ensemble_endpoints(
     )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ZkEnsemble:
     """A running compose-backed ZooKeeper ensemble.
 
@@ -819,6 +808,7 @@ def _ensure_docker_available(context: str) -> None:
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            timeout=60,
         )
     except FileNotFoundError:
         raise RuntimeError(
@@ -838,6 +828,7 @@ def _ensure_docker_available(context: str) -> None:
             check=True,
             capture_output=True,
             text=True,
+            timeout=60,
         ).stdout.strip()
     except (FileNotFoundError, subprocess.CalledProcessError):
         raise RuntimeError(
@@ -910,6 +901,7 @@ def _build_capture_images(compose: DockerCompose, context: str) -> None:
             cwd=context,
             check=True,
             capture_output=True,
+            timeout=300,
         )
     except subprocess.CalledProcessError as exc:
         details = exc.stderr.decode("utf-8", "replace").strip() or (
@@ -1102,6 +1094,7 @@ def _export_krb5_client_env(
                 capture_output=True,
                 text=True,
                 env=kinit_env,
+                timeout=30,
             )
         except FileNotFoundError:
             raise RuntimeError(

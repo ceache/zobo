@@ -10,7 +10,7 @@ import pytest
 from kazoo.client import KazooClient
 from kazoo.exceptions import ConnectionLoss, ReplyTooLargeError
 from kazoo.protocol.statemachine import Connected
-from kazoo.tests.unit._helpers import patch_module_time
+from tests.unit._helpers import patch_module_time
 
 
 class TestClientCommand:

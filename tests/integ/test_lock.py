@@ -12,7 +12,7 @@ import pytest
 
 from kazoo.exceptions import CancelledError, LockTimeout, NoNodeError
 from kazoo.recipe.lock import Lock, Semaphore
-from kazoo.tests import util as test_util
+from tests import util as test_util
 
 if TYPE_CHECKING:
     from types import TracebackType

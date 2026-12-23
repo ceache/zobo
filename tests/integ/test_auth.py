@@ -35,7 +35,7 @@ from kazoo.exceptions import (
 )
 from kazoo.protocol.states import KazooState
 from kazoo.security import make_digest_acl
-from kazoo.testing import common as testing_common
+from tests.harness import common as testing_common
 
 
 def _require_puresasl():

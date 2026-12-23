@@ -8,8 +8,8 @@ import pytest
 
 from kazoo.exceptions import NoNodeError
 from kazoo.protocol.states import ZnodeStat
-from kazoo.testing import common as testing_common
-from kazoo.tests.integ import test_client
+from tests.harness import common as testing_common
+from tests.integ import test_client
 
 if TYPE_CHECKING:
     from kazoo.client import KazooClient
@@ -29,7 +29,7 @@ def _make_gevent_handler() -> Any:
 
 
 # The zkclient fixture is shadowed for this module so every test (including
-# those inherited from kazoo.tests.integ.test_client.TestClient) talks to the
+# those inherited from tests.integ.test_client.TestClient) talks to the
 # ensemble through a gevent-handler client (handler-specific).
 @pytest.fixture
 def zkclient(zkensemble: Any, zkchroot: str) -> Any:

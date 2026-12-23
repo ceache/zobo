@@ -99,7 +99,7 @@ jobs:
         run: bash .github/scripts/install-test-deps.sh "${{ matrix.python-version }}"
 
       - name: Test with pytest (plain axis)
-        run: pytest kazoo/tests/ -q --cov-report=xml --cov=kazoo --junitxml=junit.xml
+        run: pytest tests/ -q --cov-report=xml --cov=kazoo --junitxml=junit.xml
         env:
           KAZOO_TESTING_ZK_VERSION: ${{ matrix.zk-version }}
           KAZOO_TESTING_ZK_AUTH: plain
@@ -220,7 +220,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: /tmp/docker-cache-base
-          key: docker-build-base-${{ hashFiles('kazoo/testing/dockerfiles/**') }}
+          key: docker-build-base-${{ hashFiles('tests/harness/dockerfiles/**') }}
 
       - name: Load cached docker images
         run: |
@@ -243,7 +243,7 @@ jobs:
           fi
 
       # Host Kerberos client for the sasl_gssapi axis: kinit must be on PATH
-      # (kazoo.testing invokes it for the KDC sidecar) and libkrb5-dev is
+      # (tests.harness invokes it for the KDC sidecar) and libkrb5-dev is
       # required to compile the `kerberos` python module from sdist.
       - name: Install Kerberos client tools
         if: matrix.axis == 'sasl_gssapi'
@@ -255,7 +255,7 @@ jobs:
         run: bash .github/scripts/install-test-deps.sh "${{ matrix.python-version }}" "${{ matrix.axis }}"
 
       - name: Test with pytest (${{ matrix.axis }} axis)
-        run: pytest kazoo/tests/ -q --junitxml=junit.xml
+        run: pytest tests/ -q --junitxml=junit.xml
         env:
           KAZOO_TESTING_ZK_VERSION: ${{ matrix.zk-version }}
           KAZOO_TESTING_ZK_AUTH: ${{ matrix.zk-auth }}
@@ -356,7 +356,7 @@ jobs:
           # race a VM that idled out between steps; no-op if still reachable.
           pwsh -NoProfile -NonInteractive -File .github/scripts/start-wsl-dockerd.ps1
           export DOCKER_HOST="$(cat "$GITHUB_WORKSPACE/.start-wsl-dockerd.host" 2>/dev/null || echo tcp://localhost:2375)"
-          pytest kazoo/tests/ -q --junitxml=junit.xml
+          pytest tests/ -q --junitxml=junit.xml
         env:
           KAZOO_TESTING_ZK_VERSION: "3.9.5"
           KAZOO_TESTING_ZK_AUTH: plain

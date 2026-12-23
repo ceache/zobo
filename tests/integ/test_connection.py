@@ -18,8 +18,8 @@ from kazoo.protocol.serialization import (
 )
 from kazoo.protocol.session import _CONNECTION_DROP
 from kazoo.protocol.states import KazooState
-from kazoo.testing.common import _close_client
-from kazoo.tests.util import wait
+from tests.harness.common import _close_client
+from tests.util import wait
 
 
 class Delete(namedtuple("Delete", "path version")):

@@ -19,7 +19,7 @@
 # where docker-compose's wholesale environment-merge would silently override
 # the base value.
 #
-# The host side (see kazoo.testing) sets:
+# The host side (see tests/harness) sets:
 #   * KAZOO_TESTING_ZK_VERSION            -> image tag (e.g. "3.9.5")
 #   * KAZOO_TESTING_ZK_WORK_DIR           -> host directory mounted at /logs (per node)
 #   * KAZOO_TESTING_ZK_FEATURES_JVMFLAGS  -> space-separated feature JVM flags ("" for plain)

@@ -24,8 +24,9 @@ Install the project with the test dependency group:
 
     pip install -e . --group test
 
-The harness is implemented in :mod:`kazoo.testing.common` (business logic)
-and :mod:`kazoo.testing.fixtures` (pytest fixtures and plugin hooks). The
+The internal harness lives in ``tests/harness/common.py`` (business logic)
+and ``tests/harness/fixtures.py`` (pytest fixtures and plugin hooks) and is
+not shipped in the wheel. The
 `legacy <https://docs.python.org/3/library/unittest.html>`_ ``KazooTestHarness`` /
 ``KazooTestCase`` API was removed; use the pytest fixtures below instead
 (see `CHANGES.md <https://github.com/python-zk/kazoo/blob/main/CHANGES.md>`_
@@ -34,21 +35,19 @@ under BREAKING CHANGES).
 Entry point
 ===========
 
-The :class:`~kazoo.testing.common.ZkEnsemble` class and the fixtures
-it provides are registered as a pytest plugin. To use the harness in your own
-``pytest`` suite, import the fixtures from :mod:`kazoo.testing.fixtures` in
-your ``conftest.py`` (fixtures are plain functions that receive the ensemble):
+The ``tests.harness.common.ZkEnsemble`` class and the fixtures
+it provides are wired up through ``tests/integ/conftest.py``:
 
 .. code-block:: python
 
-    from kazoo.testing.fixtures import zkensemble, zkclient, zkchroot
+    from tests.harness.fixtures import zkensemble, zkclient, zkchroot
 
 Fixtures
 ========
 
 ``zkensemble``
     Function-scoped wrapper over the session-scoped compose project. Yields a
-    :class:`~kazoo.testing.common.ZkEnsemble` that can create and manage
+    ``tests.harness.common.ZkEnsemble`` that can create and manage
     clients, stop/start individual ensemble members (for failure-injection
     tests), and expose the resolved axis configuration.
 
@@ -103,7 +102,7 @@ honors an environment variable):
 Compose layout
 ==============
 
-The compose files live in ``kazoo/testing/``:
+The compose files live in ``tests/harness/``:
 
 * ``docker-compose.base.yml`` — the base three-node ensemble (ephemeral
   ports, tmpfs data dirs, healthcheck).
@@ -117,7 +116,7 @@ The compose files live in ``kazoo/testing/``:
   ``tls-secrets-agent`` keylog provisioner.
 
 The active overlay set is resolved by the ``docker_compose_config`` fixture
-in :mod:`kazoo.testing.fixtures` and the ensemble is driven through
+in ``tests/harness/fixtures.py`` and the ensemble is driven through
 `testcontainers <https://testcontainers-python.readthedocs.io>`_
 (:class:`testcontainers.compose.DockerCompose`).
 
@@ -144,7 +143,7 @@ compose project assembled from a base file plus optional overlays:
 2. **JVM flags are interpolated host-side** — feature flags (``-Dzookeeper.ttl.enabled``,
    read-only ``true``, ``-Dzookeeper.dynamicConfigFile=...``) and auth flags
    (the digest ``superDigest``, TLS/GSSAPI quorum config) are computed in
-   ``kazoo/testing/common.py`` and injected into
+   ``tests/harness/common.py`` and injected into
    ``SERVER_JVMFLAGS`` **here in the base file** via ``${KAZOO_TESTING_ZK_FEATURES_JVMFLAGS}``
    and ``${KAZOO_TESTING_ZK_AUTH_JVMFLAGS}``. Deliberately not composed across overlay files:
    docker-compose merges an ``environment`` map wholesale by key, so a cross-file
@@ -156,7 +155,7 @@ compose project assembled from a base file plus optional overlays:
    base interpolation): ``sasl-digest`` binds ``jaas/sasl-digest.conf`` and set
    ``JVMFLAGS`` for the login module, ``tls`` spins up a certgen container that
    materializes the throwaway PKI, and ``sasl-gssapi`` adds the in-repo Alpine
-   KDC (_kazoo/testing/dockerfiles/kdc_) plus a gssapi init sidecar that
+   KDC (``tests/harness/dockerfiles/kdc``) plus a gssapi init sidecar that
    provisions the realm, keytabs and the server JAAS. ``digest`` declares no
    services at all — it is configured purely by the host-side ``superDigest``
    interpolation.
@@ -221,10 +220,10 @@ Run a capture session
 .. code-block:: bash
 
     # plain-auth capture
-    pytest kazoo/tests/integ/test_client.py --zk-features=capture -v
+    pytest tests/integ/test_client.py --zk-features=capture -v
 
     # TLS-auth capture (emits the decryption keylog too)
-    pytest kazoo/tests/integ/test_client.py --zk-auth=tls --zk-features=capture -v
+    pytest tests/integ/test_client.py --zk-auth=tls --zk-features=capture -v
 
 At teardown the harness prints the artifact location (the pytest session
 basetemp, exported as ``KAZOO_TESTING_ZK_WORK_DIR``). The artifacts are left in place after

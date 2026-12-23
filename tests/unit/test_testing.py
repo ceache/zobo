@@ -1,18 +1,18 @@
-"""Unit tests for the kazoo.testing harness modules.
+"""Unit tests for the internal tests.harness modules.
 
 Two test groups live here:
 
 * ``TestImportSurface`` -- the module-layout contract: the names the
-  integration suite imports must resolve from ``kazoo.testing.common`` and
-  ``kazoo.testing.fixtures``, and the replaced modules must no longer be
+  integration suite imports must resolve from ``tests.harness.common`` and
+  ``tests.harness.fixtures``, and the replaced modules must no longer be
   importable.
 * Harness logic tests (axis resolution, marker evaluation, mount paths,
   ensemble helpers, compose-overlay selection, keylog assembly, capture
-  probing) -- these exercise the pure functions in ``kazoo.testing.common``
+  probing) -- these exercise the pure functions in ``tests.harness.common``
   and never require a Docker engine or a live ZooKeeper.
 
 The pure-function groups aim for 100% branch coverage of
-``kazoo.testing.common``.
+``tests.harness.common``.
 """
 
 from __future__ import annotations
@@ -29,12 +29,12 @@ import types
 
 import pytest
 
-from kazoo.testing import common, fixtures
-from kazoo.tests.unit._helpers import patch_module_time
+from tests.harness import common, fixtures
+from tests.unit._helpers import patch_module_time
 
 
 class TestImportSurface:
-    """The ``kazoo.testing`` module layout contract.
+    """The ``tests.harness`` module layout contract.
 
     The integration suite imports fixtures, hooks, and a few helpers from the
     harness. Those names must stay importable from the two split modules, and
@@ -58,7 +58,7 @@ class TestImportSurface:
         ],
     )
     def test_fixtures_exports(self, name: str) -> None:
-        module = importlib.import_module("kazoo.testing.fixtures")
+        module = importlib.import_module("tests.harness.fixtures")
         assert hasattr(module, name)
 
     @pytest.mark.parametrize(
@@ -68,7 +68,6 @@ class TestImportSurface:
             "ZKFeature",
             "ZK_DEFAULT_VERSION",
             "FEATURE_JVM_PROPERTIES",
-            "AUTH_JVM_FLAGS",
             "KazooZkEnv",
             "ZkEnsemble",
             "_assemble_tls_keylog",
@@ -76,46 +75,16 @@ class TestImportSurface:
         ],
     )
     def test_common_exports(self, name: str) -> None:
-        module = importlib.import_module("kazoo.testing.common")
+        module = importlib.import_module("tests.harness.common")
         assert hasattr(module, name)
 
-    def test_harness_module_removed(self) -> None:
+    def test_kazoo_testing_package_removed(self) -> None:
         with pytest.raises(ModuleNotFoundError):
-            importlib.import_module("kazoo.testing.harness")
+            importlib.import_module("kazoo.testing")
 
-    def test_kazoo_tests_conftest_removed(self) -> None:
+    def test_kazoo_tests_package_removed(self) -> None:
         with pytest.raises(ModuleNotFoundError):
-            importlib.import_module("kazoo.tests.conftest")
-
-    def test_common_and_package_importable_without_pytest(self) -> None:
-        code = (
-            "import sys\n"
-            "sys.modules['pytest'] = None\n"
-            "import kazoo.testing\n"
-            "import kazoo.testing.common as common\n"
-            "from kazoo.client import KazooClient\n"
-            "assert 'kazoo.testing.fixtures' not in sys.modules\n"
-            "assert common.KazooClient is KazooClient\n"
-        )
-        env = dict(os.environ)
-        repo_root = str(pathlib.Path(common.__file__).resolve().parents[2])
-        existing = env.get("PYTHONPATH")
-        env["PYTHONPATH"] = (
-            f"{repo_root}{os.pathsep}{existing}" if existing else repo_root
-        )
-        res = subprocess.run(
-            [sys.executable, "-c", code],
-            capture_output=True,
-            text=True,
-            env=env,
-        )
-        assert res.returncode == 0, res.stderr
-
-    def test_unknown_package_attribute_raises(self) -> None:
-        import kazoo.testing
-
-        with pytest.raises(AttributeError):
-            getattr(kazoo.testing, "no_such_attr")
+            importlib.import_module("kazoo.tests")
 
 
 class _FakeMarker:
@@ -203,10 +172,7 @@ class TestResolveAxisOptions:
         assert version == "3.8.6"
         assert auth is common.ZKAuthMode.DIGEST
         assert features == (common.ZKFeature.TTL, common.ZKFeature.RECONFIG)
-        assert (
-            env["KAZOO_TESTING_ZK_AUTH_JVMFLAGS"]
-            == common.AUTH_JVM_FLAGS[common.ZKAuthMode.DIGEST]
-        )
+        assert env["KAZOO_TESTING_ZK_AUTH_JVMFLAGS"] == ""
 
     def test_environment_unprefixed_fallback(self):
         version, auth, features, env = common.resolve_axis_options(
@@ -225,10 +191,7 @@ class TestResolveAxisOptions:
         assert env["KAZOO_TESTING_ZK_VERSION"] == "3.8.6"
         assert env["KAZOO_TESTING_ZK_AUTH"] == "digest"
         assert env["KAZOO_TESTING_ZK_FEATURES"] == "ttl,reconfig"
-        assert (
-            env["KAZOO_TESTING_ZK_AUTH_JVMFLAGS"]
-            == common.AUTH_JVM_FLAGS[common.ZKAuthMode.DIGEST]
-        )
+        assert env["KAZOO_TESTING_ZK_AUTH_JVMFLAGS"] == ""
 
     def test_options_override_environment(self):
         version, auth, features, env = common.resolve_axis_options(
@@ -352,10 +315,7 @@ class TestResolveAxisOptionsWrapper:
             assert version_value == "3.6.4"
             assert auth is common.ZKAuthMode.TLS
             assert features == (common.ZKFeature.CAPTURE,)
-            assert (
-                os.environ["KAZOO_TESTING_ZK_AUTH_JVMFLAGS"]
-                == common.AUTH_JVM_FLAGS[common.ZKAuthMode.TLS]
-            )
+            assert os.environ["KAZOO_TESTING_ZK_AUTH_JVMFLAGS"] == ""
             assert os.environ["KAZOO_TESTING_ZK_CAPTURE_JVMFLAGS"] != ""
         finally:
             self._env_restore(snapshot)
@@ -717,9 +677,6 @@ class TestResolveComposeFiles:
 
     def test_capture_not_in_feature_jvm_properties(self):
         assert common.ZKFeature.CAPTURE not in common.FEATURE_JVM_PROPERTIES
-
-    def test_auth_jvm_flags_cover_all_modes(self):
-        assert set(common.AUTH_JVM_FLAGS) == set(common.ZKAuthMode)
 
 
 class TestTlsKeylogAssembly:
@@ -1805,7 +1762,7 @@ class TestZkChrootFixture:
     def test_parametrized_nodeid_with_slash_not_truncated(self):
         chroot = _call_fixture(
             fixtures.zkchroot,
-            _NodeRequest("kazoo/tests/integ/test_foo.py::test_bar[a/b]"),
+            _NodeRequest("tests/integ/test_foo.py::test_bar[a/b]"),
         )
         assert chroot.startswith("/test_foo.py::test_bar[a_b]-")
         assert chroot.count("/") == 1
