@@ -15,7 +15,7 @@ import pytest
 from kazoo.handlers import utils
 from kazoo.handlers.utils import create_tcp_connection
 from kazoo.protocol.tls import TLSConfig, build_ssl_context
-from kazoo.tests.unit._helpers import patch_module_time
+from tests.unit._helpers import patch_module_time
 
 try:
     from eventlet.green import socket as green_socket

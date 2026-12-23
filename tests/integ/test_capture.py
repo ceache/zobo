@@ -4,7 +4,7 @@ These tests validate the network-capture feature from inside a capture-enabled
 session. They are written to run **only** when ``--zk-features=capture`` is
 active and are
 skipped otherwise by the existing ``zk_features`` marker machinery
-(``kazoo.testing.fixtures``), so the same file is safe in every matrix
+(``tests.harness.fixtures``), so the same file is safe in every matrix
 cell.
 
 * ``test_capture_feature_active`` -- the axis wiring: the capture
@@ -66,7 +66,7 @@ from pathlib import Path
 
 import pytest
 
-from kazoo.testing.common import (
+from tests.harness.common import (
     ZKFeature,
     _assemble_tls_keylog,
     _evaluate_axis_markers,

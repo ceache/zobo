@@ -26,4 +26,3 @@ organized alphabetically by module name.
    api/recipe/watchers
    api/retry
    api/security
-   api/testing

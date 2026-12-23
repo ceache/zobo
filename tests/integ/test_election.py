@@ -6,7 +6,7 @@ import uuid
 
 import pytest
 
-from kazoo.tests.util import wait
+from tests.util import wait
 
 
 class UniqueError(Exception):

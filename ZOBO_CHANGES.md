@@ -17,3 +17,9 @@ ahead of `python-zk/kazoo:master` at `96f0741`).
   typed `SASLConfig`/`TLSConfig`, unified `KazooTimeoutError`, and immutable
   default ACL tuple constants.
 - Includes `kazoo`'s `CHANGES.md` entries for full upstream change history.
+
+### Breaking Changes
+
+- Moved the internal pytest integration harness from `kazoo.testing` and all
+  tests from `kazoo/tests` out of `kazoo/` to top-level `tests/` (pytest-only;
+  not shipped in the wheel).

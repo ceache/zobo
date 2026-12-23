@@ -30,8 +30,8 @@ from kazoo.exceptions import (
     SessionClosedRequireSaslError,
 )
 from kazoo.security import make_acl
-from kazoo.testing.common import _close_client
-from kazoo.tests.integ.test_auth import (
+from tests.harness.common import _close_client
+from tests.integ.test_auth import (
     _require_kerberos,
     _require_puresasl,
     assert_auth_rejected,

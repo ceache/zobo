@@ -82,13 +82,11 @@ path = "kazoo/version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["kazoo"]
-exclude = [
-    "kazoo/tests",
-]
 
 [tool.hatch.build.targets.sdist]
 include = [
     "/kazoo",
+    "/tests",
     "/docs",
     "/.coveragerc",
     "/CHANGES.md",
@@ -138,6 +136,7 @@ line-ending = "auto"
 
 [tool.pytest.ini_options]
 addopts = "-ra -v --color=yes"
+pythonpath = ["."]
 log_cli = true
 log_cli_date_format = "%Y-%m-%d %H:%M:%S"
 log_cli_format = "%(asctime)s %(levelname)s %(message)s"
@@ -229,9 +228,9 @@ verbosity = 0
     follow_untyped_imports = true
 
 [[tool.mypy.overrides]]
-    module = ["kazoo.testing.*"]
+    module = ["tests.harness.*"]
     disallow_any_unimported = false
 
 [[tool.mypy.overrides]]
-    module = ["kazoo.tests.*"]
+    module = ["tests.*"]
     ignore_errors = true

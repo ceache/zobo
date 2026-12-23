@@ -4,8 +4,7 @@ This module holds the pytest-facing fixture and hook *definitions* so that
 pytest can discover them through the integration ``conftest``. All harness
 logic — axis resolution, ensemble and client plumbing, Docker availability and
 bind-mount translation, capture / keylog / Kerberos assembly, and marker
-evaluation — lives in :mod:`kazoo.testing.common`, which stays importable
-without pytest or a Docker engine.
+evaluation — lives in :mod:`tests.harness.common`.
 """
 
 from __future__ import annotations
@@ -14,12 +13,11 @@ import functools
 import os
 import pathlib
 import uuid
-from importlib import resources
 from typing import TYPE_CHECKING
 
 import pytest
 
-from kazoo.testing import common
+from tests.harness import common
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -29,7 +27,7 @@ if TYPE_CHECKING:
 
     from kazoo.client import KazooClient
 
-__all__ = [
+__all__ = (
     "docker_compose",
     "docker_compose_config",
     "docker_env",
@@ -38,7 +36,7 @@ __all__ = [
     "zkensemble",
     "zkensemble_session",
     "zksuperadmin_client",
-]
+)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -160,7 +158,7 @@ def docker_compose_config(
     Interpolation variables (KAZOO_TESTING_ZK_VERSION,
     KAZOO_TESTING_ZK_FEATURES_JVMFLAGS, KAZOO_TESTING_ZK_WORK_DIR,
     COMPOSE_PROJECT_NAME) are exported to the process environment by
-    :func:`~kazoo.testing.common._resolve_axis_options` (via ``docker_env``)
+    :func:`~tests.harness.common._resolve_axis_options` (via ``docker_env``)
     and this fixture before ``docker_compose`` runs.
     """
     auth = docker_env.auth
@@ -193,93 +191,90 @@ def docker_compose(
     :meth:`ZkEnsemble.start`.
 
     The ``testcontainers.compose.DockerCompose`` driver is imported lazily so
-    that ``kazoo.testing`` stays importable in environments where the
-    test-only dependency is not installed.
+    that ``tests.harness`` stays importable without it.
     """
     from testcontainers.compose import DockerCompose
 
     # Compose files and the resources they reference (jaas/, dockerfiles/)
-    # live in the kazoo.testing package. Locate the directory via
-    # importlib.resources so discovery does not depend on __file__ (it
-    # resolves to the real on-disk dir for any filesystem-backed install).
-    with resources.as_file(resources.files("kazoo.testing")) as context_path:
-        context = str(context_path)
-        # Relative bind-mount sources in the compose overlays (./jaas/...) are
-        # interpolated through ${KAZOO_TESTING_ZK_COMPOSE_DIR} so they can be
-        # translated to a daemon-visible mount path on Windows-remote setups,
-        # exactly like ${KAZOO_TESTING_ZK_WORK_DIR} above.
-        os.environ["KAZOO_TESTING_ZK_COMPOSE_DIR"] = common._daemon_mount_path(
-            context_path
-        )
-        common._ensure_docker_available(context)
+    # live directly alongside this module under tests/harness/.
+    context_path = pathlib.Path(__file__).resolve().parent
+    context = str(context_path)
+    # Relative bind-mount sources in the compose overlays (./jaas/...) are
+    # interpolated through ${KAZOO_TESTING_ZK_COMPOSE_DIR} so they can be
+    # translated to a daemon-visible mount path on Windows-remote setups,
+    # exactly like ${KAZOO_TESTING_ZK_WORK_DIR} above.
+    os.environ["KAZOO_TESTING_ZK_COMPOSE_DIR"] = common._daemon_mount_path(
+        context_path
+    )
+    common._ensure_docker_available(context)
 
-        compose = DockerCompose(
-            context=context,
-            compose_file_name=docker_compose_config["compose_files"],
-        )
+    compose = DockerCompose(
+        context=context,
+        compose_file_name=docker_compose_config["compose_files"],
+    )
 
-        # Capture preflight: when `capture` is active, build the in-repo image
-        # declared by the capture overlay (dockerfiles/capture) *before* `up`,
-        # so a build failure aborts the session with an actionable message
-        # instead of failing opaquely mid-`up` (a network/registry outage for
-        # `apk` tshark is reported here).
-        if common.ZKFeature.CAPTURE in docker_compose_config["features"]:
-            # Pre-create the host captures bind-mount directory before
-            # `compose.start()`. On native Linux, letting the Docker daemon
-            # auto-create a missing bind-mount source produces a root:root 0755
-            # directory that prevents the unprivileged host test process from
-            # creating `captures/tls/` during `_assemble_tls_keylog()`.
-            # Alpine's `/usr/bin/dumpcap` also carries file capabilities
-            # (`cap_net_admin,cap_net_raw=eip`), which strips CAP_DAC_OVERRIDE
-            # even for container UID 0, so the directory must be world-writable
-            # (still confined under pytest's 0700 `tmp_path` parent).
-            captures_dir = docker_env.workdir / "captures"
-            captures_dir.mkdir(parents=True, exist_ok=True)
-            captures_dir.chmod(0o777)
-            common._build_capture_images(compose, context)
+    # Capture preflight: when `capture` is active, build the in-repo image
+    # declared by the capture overlay (dockerfiles/capture) *before* `up`,
+    # so a build failure aborts the session with an actionable message
+    # instead of failing opaquely mid-`up` (a network/registry outage for
+    # `apk` tshark is reported here).
+    if common.ZKFeature.CAPTURE in docker_compose_config["features"]:
+        # Pre-create the host captures bind-mount directory before
+        # `compose.start()`. On native Linux, letting the Docker daemon
+        # auto-create a missing bind-mount source produces a root:root 0755
+        # directory that prevents the unprivileged host test process from
+        # creating `captures/tls/` during `_assemble_tls_keylog()`.
+        # Alpine's `/usr/bin/dumpcap` also carries file capabilities
+        # (`cap_net_admin,cap_net_raw=eip`), which strips CAP_DAC_OVERRIDE
+        # even for container UID 0, so the directory must be world-writable
+        # (still confined under pytest's 0700 `tmp_path` parent).
+        captures_dir = docker_env.workdir / "captures"
+        captures_dir.mkdir(parents=True, exist_ok=True)
+        captures_dir.chmod(0o777)
+        common._build_capture_images(compose, context)
 
-        started = False
-        try:
-            compose.start()
-            # Belt-and-suspenders beyond `up --wait`: fail fast with a precise
-            # message if any ensemble member's ZK JVM is not actually healthy.
-            # The healthcheck lives on the -service services (the netns holders
-            # zoo1/zoo2/zoo3 run no JVM and carry no healthcheck).
-            for node in ("zoo1-service", "zoo2-service", "zoo3-service"):
-                container = compose.get_container(node)
-                if container.Health != "healthy":
-                    raise RuntimeError(
-                        f"{node} did not become healthy after `docker compose "
-                        f"up --wait` (state={container.State!r}, "
-                        f"health={container.Health!r})"
-                    )
-            started = True
-            yield compose
-        finally:
-            try:
-                # Runs even when `start()` itself raised partway (e.g. one node
-                # never became healthy), so container logs are dumped and
-                # `down --volumes` cleans up the stack.
-                if not started or request.session.testsfailed:
-                    common.dump_ensemble_logs(compose)
-                # Assemble the TLS keylog + context certs before the stack
-                # goes down, so the decryption material for the pcapng
-                # artifacts is available after teardown. No-op on
-                # non-tls/non-capture runs.
-                emitted = common._assemble_tls_keylog(
-                    docker_env.workdir, docker_env.auth, docker_env.features
+    started = False
+    try:
+        compose.start()
+        # Belt-and-suspenders beyond `up --wait`: fail fast with a precise
+        # message if any ensemble member's ZK JVM is not actually healthy.
+        # The healthcheck lives on the -service services (the netns holders
+        # zoo1/zoo2/zoo3 run no JVM and carry no healthcheck).
+        for node in ("zoo1-service", "zoo2-service", "zoo3-service"):
+            container = compose.get_container(node)
+            if container.Health != "healthy":
+                raise RuntimeError(
+                    f"{node} did not become healthy after `docker compose "
+                    f"up --wait` (state={container.State!r}, "
+                    f"health={container.Health!r})"
                 )
-                if emitted:
-                    paths = ", ".join(map(str, emitted))
-                    print(f"[kazoo] capture keylog artifacts: {paths}")  # noqa: T201
-            finally:
-                # Teardown never deletes capture artifacts: `down --volumes`
-                # removes only *named compose volumes* (the tmpfs zooN data
-                # volumes), never the bound directories under
-                # ${KAZOO_TESTING_ZK_WORK_DIR} (captures/, logs/, certs/,
-                # agent/), so the pcapngs + decryption material survive
-                # unchanged and remain on disk after the session for analysis.
-                compose.stop()
+        started = True
+        yield compose
+    finally:
+        try:
+            # Runs even when `start()` itself raised partway (e.g. one node
+            # never became healthy), so container logs are dumped and
+            # `down --volumes` cleans up the stack.
+            if not started or request.session.testsfailed:
+                common.dump_ensemble_logs(compose)
+            # Assemble the TLS keylog + context certs before the stack
+            # goes down, so the decryption material for the pcapng
+            # artifacts is available after teardown. No-op on
+            # non-tls/non-capture runs.
+            emitted = common._assemble_tls_keylog(
+                docker_env.workdir, docker_env.auth, docker_env.features
+            )
+            if emitted:
+                paths = ", ".join(map(str, emitted))
+                print(f"[kazoo] capture keylog artifacts: {paths}")  # noqa: T201
+        finally:
+            # Teardown never deletes capture artifacts: `down --volumes`
+            # removes only *named compose volumes* (the tmpfs zooN data
+            # volumes), never the bound directories under
+            # ${KAZOO_TESTING_ZK_WORK_DIR} (captures/, logs/, certs/,
+            # agent/), so the pcapngs + decryption material survive
+            # unchanged and remain on disk after the session for analysis.
+            compose.stop()
 
 
 @pytest.fixture(scope="session")

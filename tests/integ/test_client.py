@@ -40,7 +40,7 @@ from kazoo.protocol.states import (
     WatchedEvent,
     WatcherType,
 )
-from kazoo.testing.common import _close_client
+from tests.harness.common import _close_client
 
 if TYPE_CHECKING:
     from collections.abc import Callable
