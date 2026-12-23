@@ -22,8 +22,9 @@ Kazoo is heavily inspired by `Netflix Curator`_ simplifications and helpers.
 
 .. note::
 
-    You should be familiar with Zookeeper and have read the `Zookeeper
-    Programmers Guide`_ before using `kazoo`.
+   You should be familiar with Zookeeper and have read the `Zookeeper
+   Programmers Guide`_ before using `kazoo`. If you are upgrading from
+   ``kazoo`` 2.x, review :doc:`changelog` for breaking changes.
 
 Reference Docs
 ==============
@@ -91,8 +92,8 @@ Authors
 
 ``kazoo`` started under the `Nimbus Project`_ and through collaboration with
 the open-source community has been merged with code from `Mozilla`_ and the
-`Zope Corporation`_. It has since gathered an active community of over two
-dozen contributors from a variety of companies (twitter, mozilla, yahoo! and
+`Zope Corporation`_. It has since gathered an active community of over one
+hundred contributors from a variety of companies (twitter, mozilla, yahoo! and
 others).
 
 .. _Apache Zookeeper: https://zookeeper.apache.org/

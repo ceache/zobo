@@ -4,21 +4,26 @@
 Asynchronous Usage
 ==================
 
-The asynchronous Kazoo API relies on the
-:class:`~kazoo.interfaces.IAsyncResult` object which is returned by all the
-asynchronous methods. Callbacks can be added with the
-:meth:`~kazoo.interfaces.IAsyncResult.rawlink` method which works in a
-consistent manner whether threads or an asynchronous framework like gevent is
-used.
+Kazoo's asynchronous API returns :class:`~kazoo.interfaces.IAsyncResult`
+objects from every ``*_async`` method. Register callbacks with
+:meth:`~kazoo.interfaces.IAsyncResult.rawlink`, which behaves consistently
+across threads, ``gevent``, and ``eventlet``.
 
-Kazoo runs on one of its bundled handlers (OS threads, gevent, or eventlet),
-which all deliver callbacks the same way. Choose one by passing an instance as
-``handler=`` when creating the client.
+Pass a bundled handler instance as ``handler=`` when creating
+:class:`~kazoo.client.KazooClient`:
+
+* :class:`~kazoo.handlers.threading.SequentialThreadingHandler` (default)
+* :class:`~kazoo.handlers.gevent.SequentialGeventHandler`
+* :class:`~kazoo.handlers.eventlet.SequentialEventletHandler`
+
+Kazoo does not require ``gevent`` or ``eventlet`` monkey patching.
+
 
 Connection Handling
 ===================
 
-Creating a connection:
+:meth:`~kazoo.client.KazooClient.start_async` returns an
+:class:`~kazoo.interfaces.IAsyncResult` (not a ``threading.Event``):
 
 .. code-block:: python
 
@@ -27,89 +32,59 @@ Creating a connection:
 
     zk = KazooClient(handler=SequentialGeventHandler())
 
-    # returns immediately
-    event = zk.start_async()
+    # Returns immediately with an IAsyncResult
+    result = zk.start_async()
 
-    # Wait for 30 seconds and see if we're connected
-    event.wait(timeout=30)
-
-    if not zk.connected:
-        # Not connected, stop trying to connect
+    # Wait up to 30 seconds for the connection
+    if not result.wait(timeout=30) or not zk.connected:
         zk.stop()
-        raise Exception("Unable to connect.")
+        zk.close()
+        raise TimeoutError("Unable to connect to ZooKeeper")
 
-In this example, the `wait` method is used on the event object returned by the
-:meth:`~kazoo.client.KazooClient.start_async` method. A timeout is **always**
-used because its possible that we might never connect and that should be
-handled gracefully.
+Always pass a ``timeout`` to ``wait()`` or ``get()`` so startup fails cleanly
+if no server is reachable.
 
-The :class:`~kazoo.handlers.gevent.SequentialGeventHandler` is used when you
-want to use gevent (and
-:class:`~kazoo.handlers.eventlet.SequentialEventletHandler` when eventlet is
-used). Kazoo doesn't rely on gevents/eventlet monkey patching and requires
-that you pass in the appropriate handler, the default handler is
-:class:`~kazoo.handlers.threading.SequentialThreadingHandler`.
 
 Asynchronous Callbacks
 ======================
 
-All kazoo `_async` methods return an
-:class:`~kazoo.interfaces.IAsyncResult` instance. These instances allow
-you to see when a result is ready, or chain one or more callback
-functions to the result that will be called when it's ready.
-
-The callback function will be passed the
-:class:`~kazoo.interfaces.IAsyncResult` instance and should call the
-:meth:`~kazoo.interfaces.IAsyncResult.get` method on it to retrieve
-the value. This call could result in an exception being raised
-if the asynchronous function encountered an error. It should be caught
-and handled appropriately.
-
-Example:
+Register completion callbacks with
+:meth:`~kazoo.interfaces.IAsyncResult.rawlink`. The callback receives the
+:class:`~kazoo.interfaces.IAsyncResult` instance; call
+:meth:`~kazoo.interfaces.IAsyncResult.get` inside it to fetch the result or
+handle errors:
 
 .. code-block:: python
 
-    import sys
+    from kazoo.exceptions import ConnectionLoss, NoAuthError
+    from kazoo.interfaces import IAsyncResult
 
-    from kazoo.exceptions import ConnectionLossException
-    from kazoo.exceptions import NoAuthException
-
-    def my_callback(async_obj):
+    def my_callback(async_obj: IAsyncResult) -> None:
         try:
-            children = async_obj.get()
-            do_something(children)
-        except (ConnectionLossException, NoAuthException):
-            sys.exit(1)
+            children: list[str] = async_obj.get()
+            print(f"Children: {children}")
+        except (ConnectionLoss, NoAuthError) as exc:
+            print(f"Request failed: {exc}")
 
-    # Both these statements return immediately, the second sets a callback
-    # that will be run when get_children_async has its return value
     async_obj = zk.get_children_async("/some/node")
     async_obj.rawlink(my_callback)
 
-Zookeeper CRUD
+
+ZooKeeper CRUD
 ==============
 
-The following CRUD methods all work the same as their synchronous counterparts
-except that they return an :class:`~kazoo.interfaces.IAsyncResult` object.
-
-Creating Method:
+These methods mirror their synchronous counterparts and return
+:class:`~kazoo.interfaces.IAsyncResult`:
 
 * :meth:`~kazoo.client.KazooClient.create_async`
-
-Reading Methods:
-
+* :meth:`~kazoo.client.KazooClient.ensure_path_async`
 * :meth:`~kazoo.client.KazooClient.exists_async`
 * :meth:`~kazoo.client.KazooClient.get_async`
 * :meth:`~kazoo.client.KazooClient.get_children_async`
-
-Updating Methods:
-
 * :meth:`~kazoo.client.KazooClient.set_async`
-
-Deleting Methods:
-
 * :meth:`~kazoo.client.KazooClient.delete_async`
 
-The :meth:`~kazoo.client.KazooClient.ensure_path` has no asynchronous
-counterpart at the moment nor can the
-:meth:`~kazoo.client.KazooClient.delete_async` method do recursive deletes.
+Note that :meth:`~kazoo.client.KazooClient.delete_async` does not support
+``recursive=True``.
+
+Next steps: :doc:`implementation` and :doc:`api`.
