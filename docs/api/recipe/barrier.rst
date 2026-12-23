@@ -11,9 +11,5 @@ Public API
     .. autoclass:: Barrier
         :members:
 
-        .. automethod:: __init__
-
     .. autoclass:: DoubleBarrier
         :members:
-
-        .. automethod:: __init__

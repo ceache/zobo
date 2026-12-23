@@ -11,6 +11,5 @@ Public API
     .. autoclass:: SetPartitioner
         :members:
 
-        .. automethod:: __init__
 
     .. autoclass:: PartitionState

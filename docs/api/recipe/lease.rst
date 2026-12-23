@@ -11,9 +11,6 @@ Public API
     .. autoclass:: NonBlockingLease
         :members:
 
-        .. automethod:: __init__
-
     .. autoclass:: MultiNonBlockingLease
         :members:
 
-        .. automethod:: __init__

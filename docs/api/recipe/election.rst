@@ -11,4 +11,3 @@ Public API
     .. autoclass:: Election
         :members:
 
-        .. automethod:: __init__
