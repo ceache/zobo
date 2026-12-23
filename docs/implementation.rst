@@ -4,42 +4,52 @@
 Implementation Details
 ======================
 
-Up to version 0.3 kazoo used the Python bindings to the Zookeeper C library.
-Unfortunately those bindings are fairly buggy and required a fair share of
-weird workarounds to interface with the native OS thread used in those
-bindings.
+Up to version 0.3, Kazoo used Python bindings to the ZooKeeper C library.
+Those bindings required awkward workarounds to bridge the C library's OS thread
+with Python code, ``gevent``, and ``eventlet``.
 
-Starting with version 0.4 kazoo implements the entire Zookeeper wire protocol
-itself in pure Python. Doing so removed the need for the workarounds and made
-it much easier to implement the features missing in the C bindings.
+Starting with version 0.4, Kazoo implements the entire ZooKeeper wire
+protocol in pure Python.
 
-Handlers
-========
 
-Both the Kazoo handlers run 3 separate queues to help alleviate deadlock issues
-and ensure consistent execution order regardless of environment. The
-:class:`~kazoo.handlers.gevent.SequentialGeventHandler` runs a separate
-greenlet for each queue that processes the callbacks queued in order. The
-:class:`~kazoo.handlers.threading.SequentialThreadingHandler` runs a separate
-thread for each queue that processes the callbacks queued in order (thus the
-naming scheme which notes they are sequential in anticipation that there could
-be handlers shipped in the future which don't make this guarantee).
+Handlers & Dispatch Model
+=========================
 
-Callbacks are queued by type, the 3 types being:
+Kazoo ships three bundled handlers:
 
-1. Session events (State changes, registered listener functions)
-2. Watch events (Watch callbacks, DataWatch, and ChildrenWatch functions)
-3. Completion callbacks (Functions chained to
-   :class:`~kazoo.interfaces.IAsyncResult` objects)
+* :class:`~kazoo.handlers.threading.SequentialThreadingHandler` (OS threads, default)
+* :class:`~kazoo.handlers.gevent.SequentialGeventHandler` (``gevent`` greenlets)
+* :class:`~kazoo.handlers.eventlet.SequentialEventletHandler` (``eventlet`` greenlets)
 
-This ensures that calls can be made to Zookeeper from any callback **except for
-a state listener** without worrying that critical session events will be
-blocked.
+Each handler runs **two** sequential worker queues so callbacks stay ordered
+without blocking the I/O loop:
+
+1. ``callback_queue`` — watch callbacks (one-time watches, ``DataWatch``,
+   ``ChildrenWatch``, ``ExistingDataWatch``).
+2. ``completion_queue`` — :meth:`~kazoo.interfaces.IAsyncResult.rawlink`
+   completion callbacks.
+
+State listeners registered with :meth:`~kazoo.client.KazooClient.add_listener`
+run **synchronously** on whichever thread or greenlet triggered the state
+transition, immediately after the state machine releases its dispatch lock.
+
+.. md-mermaid::
+
+   flowchart LR
+       IO["ConnectionHandler<br/>(selector loop)"]
+       SM["StateMachineDriver"]
+       SL["State listeners<br/>(synchronous, off-lock)"]
+       WQ["callback_queue worker<br/>(watches)"]
+       CQ["completion_queue worker<br/>(AsyncResult rawlink)"]
+
+       IO --> SM
+       SM --> SL
+       IO --> WQ
+       IO --> CQ
 
 .. warning::
 
-    Its important to remember that if you write code that blocks in one of
-    these functions then no queued functions of that type will be executed
-    until the code stops blocking. If your code might block, it should run
-    itself in a separate greenlet/thread so that the other callbacks can
-    run.
+    Because each worker queue runs sequentially, blocking inside a watch or
+    completion callback stalls every later callback on that same queue. Offload
+    blocking work to your own thread or greenlet. Similarly, avoid blocking
+    calls inside state listeners.

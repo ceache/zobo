@@ -140,6 +140,18 @@ compose project assembled from a base file plus optional overlays:
    service joined into the holder's netns via ``network_mode: service:zooN``,
    so restarting the ZooKeeper JVM (failure-injection tests) never tears down
    published client ports or the capture sidecar's tap.
+
+   .. md-mermaid::
+
+      flowchart TB
+          subgraph NetNS["Shared network namespace per member (zooN)"]
+              Holder["zooN (sleep infinity)<br/>owns published ports"]
+              ZK["zooN-service (ZooKeeper JVM)<br/>network_mode: service:zooN"]
+              Cap["zooN-capture (optional tshark)<br/>network_mode: service:zooN"]
+              ZK -.-> Holder
+              Cap -.-> Holder
+          end
+
 2. **JVM flags are interpolated host-side** — feature flags (``-Dzookeeper.ttl.enabled``,
    read-only ``true``, ``-Dzookeeper.dynamicConfigFile=...``) and auth flags
    (the digest ``superDigest``, TLS/GSSAPI quorum config) are computed in
