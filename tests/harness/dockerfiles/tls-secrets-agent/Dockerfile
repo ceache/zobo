@@ -25,23 +25,30 @@ FROM alpine:3.20
 ENV AGENT_SRC=/agent-src
 ENV AGENT_DIR=/agent
 
-# Download the pinned agent jar at build time and verify its checksum. The
-# `&&` chain guarantees the image is never left with an untrusted jar.
-# BusyBox wget on Alpine has no --tries option, so retry with a shell loop.
+# Use a pre-cached jar from the build context when present (e.g. CI
+# actions/cache), otherwise download the pinned jar with a BusyBox-compatible
+# retry loop (no -q so HTTP/timeout errors stay visible). Always verify the
+# SHA-256 checksum before finalizing the layer.
+COPY . /tmp/agent-ctx/
 RUN mkdir -p /agent-src \
-    && attempt=1 \
-    && until wget -q -T 30 -O /agent-src/extract-tls-secrets.jar \
-      https://repo1.maven.org/maven2/name/neykov/extract-tls-secrets/5.0.0/extract-tls-secrets-5.0.0.jar; do \
-        if [ "$attempt" -ge 5 ]; then \
-          echo "Failed to download extract-tls-secrets.jar after $attempt attempts" >&2; \
-          exit 1; \
-        fi; \
-        echo "wget failed (attempt $attempt/5), retrying in $((attempt * 2))s..." >&2; \
-        sleep $((attempt * 2)); \
-        attempt=$((attempt + 1)); \
-      done \
+    && if [ -f /tmp/agent-ctx/extract-tls-secrets.jar ]; then \
+         cp /tmp/agent-ctx/extract-tls-secrets.jar /agent-src/extract-tls-secrets.jar; \
+       else \
+         attempt=1; \
+         until wget -T 30 -O /agent-src/extract-tls-secrets.jar \
+           https://repo1.maven.org/maven2/name/neykov/extract-tls-secrets/5.0.0/extract-tls-secrets-5.0.0.jar; do \
+             if [ "$attempt" -ge 5 ]; then \
+               echo "Failed to download extract-tls-secrets.jar after $attempt attempts" >&2; \
+               exit 1; \
+             fi; \
+             echo "wget failed (attempt $attempt/5), retrying in $((attempt * 2))s..." >&2; \
+             sleep $((attempt * 2)); \
+             attempt=$((attempt + 1)); \
+           done; \
+       fi \
     && echo "015418eaf3ac0832909296af67fa3ec5149c53a075ead6cb29460b17db331ab0  /agent-src/extract-tls-secrets.jar" \
-       | sha256sum -c -
+       | sha256sum -c - \
+    && rm -rf /tmp/agent-ctx
 
 COPY entrypoint.sh /usr/local/bin/tls-secrets-agent-entrypoint.sh
 

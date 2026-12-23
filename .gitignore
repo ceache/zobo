@@ -41,3 +41,4 @@ __pycache__/
 .vscode/
 .*_cache/
 coverage.xml
+tests/harness/dockerfiles/tls-secrets-agent/extract-tls-secrets.jar
