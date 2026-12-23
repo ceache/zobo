@@ -417,6 +417,9 @@ class TestKazooLock:
         assert lock.node is not None
         znode = self.lockpath + "/" + lock.node
         client1.stop()
+        # Sync so self.client sees the committed znode even when connected to
+        # a different ensemble member than client1.
+        self.client.sync(znode)
         try:
             self.client.get(znode)
         except NoNodeError:
