@@ -1,5 +1,5 @@
 [clog]
-repository = "https://github.com/python-zk/kazoo"
+repository = "https://github.com/ceache/zobo"
 changelog = "CHANGES.md"
 from-latest-tag = true
 link-style = "github"
