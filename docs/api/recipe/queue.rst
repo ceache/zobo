@@ -18,12 +18,10 @@ Public API
         :members:
         :inherited-members:
 
-        .. automethod:: __init__
         .. automethod:: __len__
 
     .. autoclass:: LockingQueue
         :members:
         :inherited-members:
 
-        .. automethod:: __init__
         .. automethod:: __len__

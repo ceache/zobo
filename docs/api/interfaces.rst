@@ -15,3 +15,4 @@ objects yourself.
 
   .. autoclass:: IAsyncResult
      :members:
+     :exclude-members: exception, value

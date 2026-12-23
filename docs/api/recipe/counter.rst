@@ -14,6 +14,5 @@ Public API
     .. autoclass:: Counter
         :members:
 
-        .. automethod:: __init__
         .. automethod:: __add__
         .. automethod:: __sub__

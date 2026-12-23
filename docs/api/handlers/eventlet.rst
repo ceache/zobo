@@ -1,7 +1,7 @@
 .. _eventlet_handler_module:
 
 :mod:`kazoo.handlers.eventlet`
-----------------------------
+------------------------------
 
 .. automodule:: kazoo.handlers.eventlet
 

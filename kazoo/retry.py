@@ -33,6 +33,9 @@ class InterruptedError(RetryFailedError):
     function"""
 
 
+_RETRY_RETURN = TypeVar("_RETRY_RETURN")
+
+
 class KazooRetry:
     """Helper for retrying a method in the face of retry-able
     exceptions"""
@@ -147,10 +150,10 @@ class KazooRetry:
 
     def __call__(
         self,
-        func: Callable[..., RETRY_RETURN],
+        func: Callable[..., _RETRY_RETURN],
         *args: Any,
         **kwargs: Any,
-    ) -> RETRY_RETURN:
+    ) -> _RETRY_RETURN:
         """Call a function with arguments until it completes without
         throwing a Kazoo exception
 

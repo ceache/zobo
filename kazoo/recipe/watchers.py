@@ -5,7 +5,7 @@
 
 .. note::
 
-    :ref:`DataWatch` and :ref:`ChildrenWatch` may only handle a single
+    :class:`DataWatch` and :class:`ChildrenWatch` may only handle a single
     function, attempts to associate a single instance with multiple functions
     will result in an exception being thrown.
 

@@ -97,7 +97,7 @@ others).
 
 .. _Apache Zookeeper: https://zookeeper.apache.org/
 .. _Zookeeper Programmers Guide: https://zookeeper.apache.org/doc/current/zookeeperProgrammers.html
-.. _Zookeeper Recipes: http://zookeeper.apache.org/doc/current/recipes.html#sc_recoverableSharedLocks
+.. _Zookeeper Recipes: https://zookeeper.apache.org/doc/current/recipes.html#sc_recoverableSharedLocks
 .. _Nimbus Project: https://www.nimbusproject.org/
 .. _Zope Corporation: https://zope.com/
 .. _Mozilla: https://www.mozilla.org/

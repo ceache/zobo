@@ -12,7 +12,6 @@ Public API
         :members:
         :inherited-members:
 
-        .. automethod:: __init__
         .. automethod:: __iter__
         .. automethod:: __len__
 
@@ -20,6 +19,5 @@ Public API
         :members:
         :inherited-members:
 
-        .. automethod:: __init__
         .. automethod:: __iter__
         .. automethod:: __len__

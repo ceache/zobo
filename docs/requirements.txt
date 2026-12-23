@@ -1,2 +1,4 @@
-Sphinx>=1.2.2
-sphinx-autodoc-typehints>=1
+Sphinx>=7,<9
+sphinx-autodoc-typehints>=2
+sphinx-immaterial>=0.13
+myst-parser>=4

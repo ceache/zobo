@@ -11,8 +11,7 @@ Public API
     .. autoclass:: KazooClient()
         :members:
         :member-order: bysource
-
-        .. automethod:: __init__
+        :exclude-members: retry, state
 
         .. attribute:: handler
 

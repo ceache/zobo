@@ -66,7 +66,7 @@ class NonBlockingLease:
         path: str,
         duration: datetime.timedelta,
         identifier: str | None = None,
-        utcnow: Callable[[], datetime.datetime] = datetime.datetime.utcnow,
+        utcnow: Callable[[], datetime.datetime] | None = None,
     ):
         """Create a non-blocking lease.
 
@@ -83,7 +83,9 @@ class NonBlockingLease:
         """
         ident = identifier or socket.gethostname()
         self.obtained = False
-        self._attempt_obtaining(client, path, duration, ident, utcnow)
+        self._attempt_obtaining(
+            client, path, duration, ident, utcnow or datetime.datetime.utcnow
+        )
 
     def _attempt_obtaining(
         self,
@@ -149,7 +151,7 @@ class MultiNonBlockingLease:
                      :class:`~datetime.timedelta` instance.
     :param identifier: Unique name to use for this lease holder. Reuse in order
                        to renew the lease.
-           Defaults do :meth:`socket.gethostname()`.
+                       Defaults to :meth:`socket.gethostname()`.
     :param utcnow: Clock function, by default returning
                    :meth:`datetime.datetime.utcnow()`.  Used for testing.
 
@@ -162,7 +164,7 @@ class MultiNonBlockingLease:
         path: str,
         duration: datetime.timedelta,
         identifier: str | None = None,
-        utcnow: Callable[[], datetime.datetime] = datetime.datetime.utcnow,
+        utcnow: Callable[[], datetime.datetime] | None = None,
     ):
         self.obtained = False
         for num in range(count):
