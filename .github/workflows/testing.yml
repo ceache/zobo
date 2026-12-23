@@ -222,6 +222,23 @@ jobs:
           path: /tmp/docker-cache-base
           key: docker-build-base-${{ hashFiles('tests/harness/dockerfiles/**') }}
 
+      - name: Restore tls-secrets-agent jar cache
+        if: matrix.axis == 'tls' || matrix.axis == 'sasl_gssapi' || contains(matrix.zk-features, 'capture')
+        id: agent-jar-cache
+        uses: actions/cache@v6
+        with:
+          path: tests/harness/dockerfiles/tls-secrets-agent/extract-tls-secrets.jar
+          key: extract-tls-secrets-5.0.0-015418eaf3ac0832909296af67fa3ec5149c53a075ead6cb29460b17db331ab0
+
+      - name: Prefetch tls-secrets-agent jar on cache miss
+        if: (matrix.axis == 'tls' || matrix.axis == 'sasl_gssapi' || contains(matrix.zk-features, 'capture')) && steps.agent-jar-cache.outputs.cache-hit != 'true'
+        run: |
+          dest=tests/harness/dockerfiles/tls-secrets-agent/extract-tls-secrets.jar
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            -o "$dest" \
+            https://repo1.maven.org/maven2/name/neykov/extract-tls-secrets/5.0.0/extract-tls-secrets-5.0.0.jar
+          echo "015418eaf3ac0832909296af67fa3ec5149c53a075ead6cb29460b17db331ab0  $dest" | sha256sum -c -
+
       - name: Load cached docker images
         run: |
           for f in /tmp/docker-cache-zk/*.tar; do
